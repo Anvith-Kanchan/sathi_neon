@@ -1,0 +1,18 @@
+appId: org.clearsign.mobile
+---
+- launchApp
+- tapOn:
+    id: "Open settings"
+- assertVisible: "Settings"
+- assertVisible: "Haptic feedback"
+- assertVisible: "High contrast"
+- assertVisible: "Low-power mode"
+- pressKey: back
+- tapOn: "Signs"
+- assertVisible: "Vocabulary"
+- assertVisible: "HELLO"
+- tapOn: "Practice"
+- assertVisible: "Guided practice"
+- tapOn: "Privacy"
+- assertVisible: "Privacy & model"
+- assertVisible: "Model status: verification only"
