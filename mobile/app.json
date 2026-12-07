@@ -3,27 +3,30 @@
     "name": "ClearSign",
     "slug": "clearsign-mobile",
     "scheme": "clearsign",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "orientation": "default",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": false,
+    "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "org.clearsign.mobile",
+      "deploymentTarget": "15.1",
       "infoPlist": {
-        "NSCameraUsageDescription": "ClearSign uses the camera to track your hands and signing movements on this device. Video is not uploaded.",
-        "NSMicrophoneUsageDescription": "ClearSign uses the microphone only when you explicitly choose partner dictation."
+        "NSCameraUsageDescription": "ClearSign uses the camera only while you are translating. Hand and pose tracking stay on this device."
       }
     },
     "android": {
       "package": "org.clearsign.mobile",
-      "permissions": ["CAMERA", "VIBRATE", "WAKE_LOCK"],
-      "blockedPermissions": ["RECORD_AUDIO"]
+      "minSdkVersion": 28,
+      "permissions": ["CAMERA", "VIBRATE", "WAKE_LOCK"]
     },
     "plugins": [
       "expo-router",
-      ["expo-camera", {"cameraPermission": "Allow ClearSign to use the camera for on-device sign tracking.", "microphonePermission": false}],
-      "expo-speech"
-    ]
+      "expo-speech",
+      "./plugins/withClearSignMediaPipe"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
   }
 }
