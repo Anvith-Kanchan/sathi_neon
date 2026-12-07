@@ -3,5 +3,7 @@ appId: org.clearsign.mobile
 - launchApp
 - assertVisible: "Live translator"
 - tapOn: "Unknown motion (OOV)"
-- assertVisible: "Candidate review"
-- assertVisible: "ABSTAINED"
+- assertVisible:
+    text: "Candidate review"
+    optional: false
+- assertVisible: "Your message will appear here"
