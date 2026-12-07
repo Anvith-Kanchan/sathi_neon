@@ -30,7 +30,7 @@ export function CandidatePanel({ decision, onConfirm, onDismiss, highContrast = 
 
   const confident = decision.status === 'CONFIDENT';
   const top = decision.candidates[0];
-  return <View style={styles.card}>
+  return <View style={[styles.card, highContrast && styles.highContrastCard]}>
     <View style={styles.row}><Text style={styles.title}>Candidate review</Text><Text style={[styles.status, confident ? styles.statusGood : styles.statusWarn]}>{confident ? 'REVIEW & CONFIRM' : 'ABSTAINED'}</Text></View>
     <Text style={styles.gloss}>{top?.englishLabel ?? 'No supported candidate'}</Text>
     {top ? <Text style={styles.code}>{top.gloss} · {(top.probability * 100).toFixed(1)}%</Text> : null}
