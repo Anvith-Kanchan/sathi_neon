@@ -1,0 +1,47 @@
+name: ClearSign CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  ml-tests:
+    name: Python ML, Leakage & Parity Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - name: Install lightweight CPU ML dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install numpy==1.26.4 scipy==1.12.0 scikit-learn==1.4.2 torch==2.2.2 --extra-index-url https://download.pytorch.org/whl/cpu
+      - name: Run ML unit, leakage, calibration, and parity tests
+        run: python -m unittest discover -s ml/tests -v
+      - name: Run repository integrity verification
+        run: python scripts/verify_repo.py
+
+  frontend-build-and-test:
+    name: Frontend Typecheck, Unit Tests & Production Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: frontend/package.json
+      - name: Install dependencies
+        run: npm install
+      - name: TypeScript typecheck
+        run: npm run typecheck
+      - name: Run Vitest unit & component tests
+        run: npm run test
+      - name: Build production bundle
+        run: npm run build

@@ -1,0 +1,95 @@
+{
+  "model_name": "ClearSignTCN",
+  "model_version": "1.0.0",
+  "exported_utc": "2026-12-07T11:50:54.003613+00:00",
+  "training_provenance": "pipeline_verification_weights",
+  "is_real_world_asl_trained": false,
+  "honesty_notice": "PIPELINE VERIFICATION WEIGHTS ONLY: Trained on synthetic kinematic verification sequences because raw ASL Citizen videos were not present in the build sandbox. Do NOT interpret predictions from these weights as real-world ASL accuracy. Run ml/training/train.py on ASL Citizen v1.0 to produce production weights.",
+  "feature_schema_version": "clearsign-landmarks-v1.0-174d-48f",
+  "feature_schema_hash": "cba92111057baff2",
+  "input_shape": [
+    1,
+    48,
+    174
+  ],
+  "num_classes": 20,
+  "classes": [
+    "HELLO",
+    "THANKYOU",
+    "PLEASE",
+    "YES",
+    "NO",
+    "HELP",
+    "WATER",
+    "FOOD",
+    "DOCTOR",
+    "BATHROOM",
+    "HOME",
+    "STOP",
+    "NEED",
+    "WANT",
+    "GOOD",
+    "SORRY",
+    "WAIT",
+    "MORE",
+    "PAIN",
+    "UNDERSTAND"
+  ],
+  "artifacts": {
+    "weights_json": "clearsign_tcn_v1.weights.json",
+    "onnx": null
+  },
+  "calibration": {
+    "temperature": 0.2523,
+    "min_confidence": 0.6,
+    "max_normalized_entropy": 0.65,
+    "min_margin": 0.12,
+    "min_tracking_quality": 0.55
+  },
+  "parity_check": {
+    "max_abs_diff": 3.56e-05,
+    "tolerance": 0.0001,
+    "passed": true
+  },
+  "evaluation_summary": {
+    "training_provenance": "pipeline_verification_weights",
+    "signer_independent": true,
+    "baselines": {
+      "random_forest": {
+        "top1_accuracy": 1.0,
+        "macro_f1": 1.0
+      },
+      "temporal_pooled_mlp": {
+        "top1_accuracy": 1.0,
+        "macro_f1": 1.0
+      }
+    },
+    "clearsign_tcn": {
+      "top1_accuracy": 1.0,
+      "top3_accuracy": 1.0,
+      "top5_accuracy": 1.0,
+      "macro_f1": 1.0,
+      "ece_before_calibration": 0.0508,
+      "ece_after_calibration": 0.0,
+      "oov_evaluation": {
+        "num_oov_samples": 60,
+        "mean_id_top1_confidence": 1.0,
+        "mean_oov_top1_confidence": 0.8854,
+        "oov_auroc_max_prob": 1.0,
+        "oov_auroc_entropy": 1.0
+      },
+      "pytorch_cpu_latency": {
+        "p50_ms": 1.698,
+        "p95_ms": 12.407,
+        "p99_ms": 183.919,
+        "mean_ms": 6.664
+      },
+      "reference_numpy_latency": {
+        "p50_ms": 12.087,
+        "p95_ms": 203.597,
+        "p99_ms": 205.323,
+        "mean_ms": 49.864
+      }
+    }
+  }
+}
