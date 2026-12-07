@@ -61,6 +61,10 @@ export default function TranslatorScreen() {
   const lastMetricsUpdateRef = useRef(0);
   const lastTimestampRef = useRef(0);
   const cameraActiveRef = useRef(false);
+  const notifyCameraActive = useCallback((active: boolean) => {
+    cameraActiveRef.current = active;
+    setCameraActive(active);
+  }, []);
   const lastAnnouncedDecisionRef = useRef<string | null>(null);
   const lowPowerActive = settings.lowPowerMode || batteryLow;
 
@@ -281,7 +285,7 @@ export default function TranslatorScreen() {
           onFrame={onNativeFrame}
           onReset={resetRecognition}
           onError={onCameraError}
-          onActiveChange={setCameraActive}
+          onActiveChange={notifyCameraActive}
           onPausedChange={setCameraPaused}
         />
 
