@@ -32,9 +32,10 @@ interface ClearSignCameraProps {
   onFrame: (frame: FrameLandmarks & { sequence: number }) => void;
   onReset: (reason: string) => void;
   onError: (message: string) => void;
+  lowPower?: boolean;
 }
 
-export function ClearSignCamera({ showLandmarks, onFrame, onReset, onError }: ClearSignCameraProps) {
+export function ClearSignCamera({ showLandmarks, onFrame, onReset, onError, lowPower = false }: ClearSignCameraProps) {
   const [position, setPosition] = useState<CameraPosition>('front');
   const [active, setActive] = useState(false);
   const [permissionRequested, setPermissionRequested] = useState(false);
@@ -47,6 +48,8 @@ export function ClearSignCamera({ showLandmarks, onFrame, onReset, onError }: Cl
   const sequenceRef = useRef(0);
   const lastTimestampRef = useRef(0);
   const lastOverlayUpdateRef = useRef(0);
+  const restartAfterSwitchRef = useRef(false);
+  const frameBucketWidth = Platform.OS === 'android' ? 33_333_333 : 33;
 
   useEffect(() => {
     activeRef.current = active;
@@ -89,9 +92,13 @@ export function ClearSignCamera({ showLandmarks, onFrame, onReset, onError }: Cl
   const frameProcessor = useFrameProcessor((frame) => {
     'worklet';
     if (!poseLandmarkerPlugin) return;
+    // Explicit low-power mode samples every other camera frame. The UI warns
+    // that fast hand motion may be missed; the classifier/FSM semantics are
+    // not retuned to hide the reduced temporal resolution.
+    if (lowPower && Math.floor(frame.timestamp / frameBucketWidth) % 2 !== 0) return;
     const result = poseLandmarkerPlugin.call(frame) as MediaPipeFrameResult | undefined;
     onFrameJS(result ?? null, frame.timestamp);
-  }, [onFrameJS]);
+  }, [frameBucketWidth, lowPower, onFrameJS]);
 
   const stop = useCallback((reason = 'camera stopped') => {
     activeRef.current = false;
@@ -121,16 +128,25 @@ export function ClearSignCamera({ showLandmarks, onFrame, onReset, onError }: Cl
     }
     sequenceRef.current = 0;
     lastTimestampRef.current = 0;
+    onReset('new camera session');
     activeRef.current = true;
     setActive(true);
     onError('');
-  }, [device, hasPermission, onError, requestPermission]);
+  }, [device, hasPermission, onError, onReset, requestPermission]);
 
   const switchCamera = useCallback(() => {
+    const wasActive = activeRef.current;
     const next = positionRef.current === 'front' ? 'back' : 'front';
+    restartAfterSwitchRef.current = wasActive;
     stop('camera switched');
     setPosition(next);
   }, [stop]);
+
+  useEffect(() => {
+    if (!restartAfterSwitchRef.current || !device) return;
+    restartAfterSwitchRef.current = false;
+    void start();
+  }, [device, start]);
 
   useFocusEffect(useCallback(() => {
     return () => stop('translator screen left');
@@ -233,6 +249,7 @@ export function ClearSignCamera({ showLandmarks, onFrame, onReset, onError }: Cl
           <Text style={styles.secondaryButtonText}>{position === 'front' ? 'Use rear camera' : 'Use front camera'}</Text>
         </Pressable>
       </View>
+      {lowPower && active ? <Text style={styles.lowPowerText}>Power saver is processing every other camera frame. Fast hand movements may be missed; turn it off for best tracking.</Text> : null}
       <Text style={styles.privacyText}>Camera runs only on this screen while active. Moving away or backgrounding the app stops capture.</Text>
     </View>
   );
@@ -266,4 +283,5 @@ const styles = StyleSheet.create({
   secondaryButton: { borderWidth: 1, borderColor: theme.colors.border, backgroundColor: theme.colors.surface, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 14, alignItems: 'center' },
   secondaryButtonText: { color: theme.colors.ink, fontWeight: '700', fontSize: 12 },
   privacyText: { color: theme.colors.muted, fontSize: 11, lineHeight: 16 },
+  lowPowerText: { color: '#875B18', backgroundColor: '#F7EBD5', borderRadius: 10, padding: 10, fontSize: 11, lineHeight: 16 },
 });
