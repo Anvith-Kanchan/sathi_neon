@@ -244,7 +244,7 @@ function withClearSignMediaPipe(config) {
     return mod;
   }]);
 
-  return createRunOncePlugin(config, 'withClearSignMediaPipe', '0.3.0');
+  return config;
 }
 
-module.exports = withClearSignMediaPipe;
+module.exports = createRunOncePlugin(withClearSignMediaPipe, 'withClearSignMediaPipe', '0.3.1');
