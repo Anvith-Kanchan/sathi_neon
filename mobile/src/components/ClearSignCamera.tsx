@@ -302,9 +302,9 @@ export function ClearSignCamera({ showLandmarks, onFrame, onReset, onError, lowP
 const styles = StyleSheet.create({
   container: { gap: 12 },
   preview: { height: 320, borderRadius: 22, backgroundColor: '#1F2928', overflow: 'hidden', position: 'relative' },
-  cameraLayer: { ...StyleSheet.absoluteFillObject },
+  cameraLayer: { ...StyleSheet.absoluteFill },
   mirroredPreview: { transform: [{ scaleX: -1 }] },
-  framingGuide: { ...StyleSheet.absoluteFillObject, margin: 26, borderColor: 'rgba(207,236,226,0.6)', borderWidth: 1, borderRadius: 18 },
+  framingGuide: { ...StyleSheet.absoluteFill, margin: 26, borderColor: 'rgba(207,236,226,0.6)', borderWidth: 1, borderRadius: 18 },
   guideTopLeft: { position: 'absolute', top: -2, left: -2, width: 30, height: 30, borderTopWidth: 4, borderLeftWidth: 4, borderColor: '#78D5C5', borderTopLeftRadius: 8 },
   guideTopRight: { position: 'absolute', top: -2, right: -2, width: 30, height: 30, borderTopWidth: 4, borderRightWidth: 4, borderColor: '#78D5C5', borderTopRightRadius: 8 },
   guideBottomLeft: { position: 'absolute', bottom: -2, left: -2, width: 30, height: 30, borderBottomWidth: 4, borderLeftWidth: 4, borderColor: '#78D5C5', borderBottomLeftRadius: 8 },
