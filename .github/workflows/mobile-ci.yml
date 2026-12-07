@@ -150,11 +150,13 @@ jobs:
           node-version: 22.13.0
           cache: npm
           cache-dependency-path: mobile/package-lock.json
-      - uses: actions/setup-java@v4
+      # Expo prebuild generates the Gradle wrapper later in this job. Do not
+      # enable setup-java's Gradle cache before those files exist.
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
-          cache: gradle
+          cache-jdk: true
       - uses: android-actions/setup-android@v3
       - name: Install Android API 37 and build tools
         run: |
