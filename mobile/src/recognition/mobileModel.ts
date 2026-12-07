@@ -23,7 +23,7 @@ export interface MobileRecognitionEngine {
 }
 
 export function createMobileRecognitionEngine(): MobileRecognitionEngine {
-  const manifest = manifestJson as ModelManifest;
+  const manifest = manifestJson as unknown as ModelManifest;
   validateMobileManifest(manifest);
 
   if (CORE_VOCABULARY.length !== manifest.num_classes ||
