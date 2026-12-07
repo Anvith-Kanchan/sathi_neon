@@ -5,7 +5,11 @@
     "noEmit": true,
     "resolveJsonModule": true,
     "esModuleInterop": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "types": [
+      "jest",
+      "react"
+    ]
   },
   "include": [
     "**/*.ts",
