@@ -29,6 +29,10 @@ export function createMobileRecognitionEngine(): MobileRecognitionEngine {
   }
 
   const weights = weightsJson as TcnWeightsJson;
+  const actualWeightsDigest = sha256(stableJsonStringify(weightsJson));
+  if (actualWeightsDigest !== EXPECTED_WEIGHTS_CANONICAL_SHA256) {
+    throw new Error('ClearSign TCN weight integrity check failed. Re-run npm run models:verify and reinstall the app.');
+  }
   if (
     weights.architecture !== manifest.model_name ||
     weights.version !== manifest.model_version ||
