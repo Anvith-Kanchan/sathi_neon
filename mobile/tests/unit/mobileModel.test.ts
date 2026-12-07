@@ -1,3 +1,4 @@
+import type { ModelManifest } from '../../../frontend/src/types/asl';
 import manifest from '../../../models/model_manifest.json';
 import {
   createMobileRecognitionEngine,
@@ -12,7 +13,7 @@ describe('mobile ClearSign inference contract', () => {
     expect(manifest.classes).toHaveLength(20);
     expect(manifest.training_provenance).toBe('pipeline_verification_weights');
     expect(manifest.is_real_world_asl_trained).toBe(false);
-    expect(isVerificationOnlyModel(manifest)).toBe(true);
+    expect(isVerificationOnlyModel(manifest as unknown as ModelManifest)).toBe(true);
   });
 
   it('loads the actual committed TCN and predicts a sample fixture without fake sign mappings', () => {
