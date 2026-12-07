@@ -52,4 +52,28 @@ if (source.includes('RCTCxxBridge *cxxBridge')) {
   throw new Error('The RN 0.88 compatibility patch did not replace all RCTCxxBridge casts.');
 }
 
-console.log('Applied/verified react-native-worklets-core 1.6.3 compatibility with React Native 0.88 bridge proxy.');
+const gradleSettingsPath = path.join(
+  root,
+  'node_modules',
+  '@react-native',
+  'gradle-plugin',
+  'settings.gradle.kts',
+);
+let gradleSettings = await readFile(gradleSettingsPath, 'utf8');
+const foojayPluginLine = 'plugins { id("org.gradle.toolchains.foojay-resolver-convention").version("1.0.0") }';
+const foojayDisabledMarker = '// ClearSign: CI and documented local setup provide JDK 17; do not auto-download toolchains.';
+if (gradleSettings.includes(foojayPluginLine)) {
+  gradleSettings = gradleSettings.replace(
+    foojayPluginLine,
+    foojayDisabledMarker,
+  );
+  await writeFile(gradleSettingsPath, gradleSettings);
+} else if (!gradleSettings.includes(foojayDisabledMarker)) {
+  throw new Error(
+    'The React Native Gradle settings no longer match the expected Foojay resolver line. Review the upstream change rather than silently modifying build settings.',
+  );
+}
+
+console.log(
+  'Applied/verified React Native 0.88 WorkletsCore bridge compatibility and disabled automatic Foojay JDK resolution (JDK 17 is provisioned by the build environment).',
+);
