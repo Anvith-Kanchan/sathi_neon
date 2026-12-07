@@ -12,18 +12,36 @@
       "bundleIdentifier": "org.clearsign.mobile",
       "deploymentTarget": "15.1",
       "infoPlist": {
-        "NSCameraUsageDescription": "ClearSign uses the camera only while you are translating. Hand and pose tracking stay on this device."
+        "NSCameraUsageDescription": "ClearSign uses the camera only while you are translating. Hand and pose tracking stay on this device.",
+        "NSMicrophoneUsageDescription": "ClearSign uses the microphone only when you explicitly start on-device partner dictation.",
+        "NSSpeechRecognitionUsageDescription": "ClearSign uses the on-device speech recognizer only when you explicitly start partner dictation."
       }
     },
     "android": {
       "package": "org.clearsign.mobile",
       "minSdkVersion": 28,
-      "permissions": ["CAMERA", "VIBRATE", "WAKE_LOCK"]
+      "permissions": [
+        "CAMERA",
+        "VIBRATE",
+        "WAKE_LOCK"
+      ]
     },
     "plugins": [
       "expo-router",
       "expo-speech",
-      "./plugins/withClearSignMediaPipe"
+      "./plugins/withClearSignMediaPipe",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Allow ClearSign to use the microphone only when you press Dictate.",
+          "speechRecognitionPermission": "Allow ClearSign to use on-device speech recognition only when you press Dictate.",
+          "androidSpeechServicePackages": [
+            "com.google.android.as",
+            "com.google.android.googlequicksearchbox",
+            "com.google.android.tts"
+          ]
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
