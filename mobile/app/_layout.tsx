@@ -12,8 +12,8 @@ export default function RootLayout() {
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#F5F2EC' } }}>
           <Stack.Screen name="index" />
           <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="settings" presentation="modal" />
-          <Stack.Screen name="partner-display" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
+          <Stack.Screen name="settings" options={{ presentation: "modal" }} />
+          <Stack.Screen name="partner-display" options={{ presentation: 'fullScreenModal' as const, animation: 'fade' as const }} />
         </Stack>
       </SessionProvider>
     </SettingsProvider>
