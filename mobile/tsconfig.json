@@ -14,7 +14,14 @@
   "include": [
     "**/*.ts",
     "**/*.tsx",
-    "../frontend/src/**/*.ts",
-    "../frontend/src/**/*.tsx"
+    "../frontend/src/types/asl.ts",
+    "../frontend/src/data/vocabulary.ts",
+    "../frontend/src/recognition/tcnInference.ts",
+    "../frontend/src/recognition/temporalSegmenter.ts",
+    "../frontend/src/recognition/uncertaintyGate.ts",
+    "../frontend/src/recognition/fingerspellingEngine.ts",
+    "../frontend/src/vision/featureExtractor.ts",
+    "../frontend/src/transcript/transcriptReducer.ts",
+    "../frontend/src/transcript/phraseComposer.ts"
   ]
 }
