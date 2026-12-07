@@ -29,8 +29,16 @@ export function createMobileRecognitionEngine(): MobileRecognitionEngine {
   }
 
   const weights = weightsJson as TcnWeightsJson;
-  if (weights.input_dim !== 174 || weights.num_classes !== 20 || weights.hidden_dim !== 96) {
-    throw new Error('TCN weight dimensions do not match the ClearSign model contract.');
+  if (
+    weights.architecture !== manifest.model_name ||
+    weights.version !== manifest.model_version ||
+    weights.input_dim !== 174 ||
+    weights.hidden_dim !== 96 ||
+    weights.num_classes !== manifest.num_classes ||
+    weights.kernel_size !== 5 ||
+    JSON.stringify(weights.dilations) !== JSON.stringify([1, 2, 4])
+  ) {
+    throw new Error('TCN weight architecture, version or dimensions do not match the ClearSign model contract.');
   }
   const runner = new PureTsTcnRunner(weights);
 
