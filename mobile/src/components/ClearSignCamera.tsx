@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AppState,
   Linking,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
