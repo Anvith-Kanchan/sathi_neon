@@ -5,7 +5,7 @@
  */
 export function stableJsonStringify(value: unknown): string {
   if (value === null || typeof value === 'string' || typeof value === 'boolean') {
-    return JSON.stringify(value);
+    return JSON.stringify(value) as string;
   }
   if (typeof value === 'number') {
     if (!Number.isFinite(value)) throw new Error('Cannot hash a non-finite model number.');
