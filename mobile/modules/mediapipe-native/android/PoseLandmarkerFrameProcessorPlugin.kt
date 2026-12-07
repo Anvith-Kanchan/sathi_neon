@@ -252,13 +252,13 @@ class PoseLandmarkerFrameProcessorPlugin(
                     }
                     // handednessList is List<List<Category>> — outer per-hand,
                     // inner typically one entry with categoryName "Left"|"Right".
-                    val label: String = handednessList.getOrNull(handIndex)
-                        ?.firstOrNull()
-                        ?.categoryName()
-                        ?: ""
+                    val category = handednessList.getOrNull(handIndex)?.firstOrNull()
+                    val label: String = category?.categoryName() ?: ""
+                    val score: Double = category?.score()?.toDouble() ?: 0.0
                     handsOutput.add(mapOf(
                         "landmarks" to handDicts,
                         "handedness" to label,
+                        "score" to score,
                     ))
                 }
             }
