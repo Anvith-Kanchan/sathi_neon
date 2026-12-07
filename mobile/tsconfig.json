@@ -4,7 +4,22 @@
     "strict": true,
     "noEmit": true,
     "baseUrl": ".",
-    "paths": {"@/*": ["./*"]}
+    "paths": {
+      "@/*": [
+        "./*"
+      ],
+      "@core/*": [
+        "../frontend/src/*"
+      ]
+    },
+    "resolveJsonModule": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true
   },
-  "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts"]
+  "include": [
+    "**/*.ts",
+    "**/*.tsx",
+    "../frontend/src/**/*.ts",
+    "../frontend/src/**/*.tsx"
+  ]
 }
