@@ -36,11 +36,13 @@ interface ClearSignCameraProps {
   lowPower?: boolean;
   canStart?: boolean;
   onActiveChange?: (active: boolean) => void;
+  onPausedChange?: (paused: boolean) => void;
 }
 
-export function ClearSignCamera({ showLandmarks, onFrame, onReset, onError, lowPower = false, canStart = true, onActiveChange }: ClearSignCameraProps) {
+export function ClearSignCamera({ showLandmarks, onFrame, onReset, onError, lowPower = false, canStart = true, onActiveChange, onPausedChange }: ClearSignCameraProps) {
   const [position, setPosition] = useState<CameraPosition>('front');
   const [active, setActive] = useState(false);
+  const [paused, setPaused] = useState(false);
   const [permissionRequested, setPermissionRequested] = useState(false);
   const [hasNativePlugin, setHasNativePlugin] = useState(Boolean(poseLandmarkerPlugin));
   const [overlayFrame, setOverlayFrame] = useState<FrameLandmarks | null>(null);
@@ -106,12 +108,14 @@ export function ClearSignCamera({ showLandmarks, onFrame, onReset, onError, lowP
   const stop = useCallback((reason = 'camera stopped') => {
     activeRef.current = false;
     setActive(false);
+    setPaused(false);
+    onPausedChange?.(false);
     onActiveChange?.(false);
     setOverlayFrame(null);
     sequenceRef.current = 0;
     lastTimestampRef.current = 0;
     onReset(reason);
-  }, [onActiveChange, onReset]);
+  }, [onActiveChange, onPausedChange, onReset]);
 
   const start = useCallback(async () => {
     setPermissionRequested(true);
@@ -135,9 +139,33 @@ export function ClearSignCamera({ showLandmarks, onFrame, onReset, onError, lowP
     onReset('new camera session');
     activeRef.current = true;
     setActive(true);
+    setPaused(false);
+    onPausedChange?.(false);
     onActiveChange?.(true);
     onError('');
-  }, [device, hasPermission, onActiveChange, onError, onReset, requestPermission]);
+  }, [device, hasPermission, onActiveChange, onError, onPausedChange, onReset, requestPermission]);
+
+  const pause = useCallback(() => {
+    if (!active || paused) return;
+    activeRef.current = false;
+    setPaused(true);
+    setOverlayFrame(null);
+    onActiveChange?.(false);
+    onPausedChange?.(true);
+    onReset('tracking paused');
+  }, [active, onActiveChange, onPausedChange, onReset, paused]);
+
+  const resume = useCallback(() => {
+    if (!active || !paused || !device) return;
+    sequenceRef.current = 0;
+    lastTimestampRef.current = 0;
+    onReset('tracking resumed');
+    activeRef.current = true;
+    setPaused(false);
+    onPausedChange?.(false);
+    onActiveChange?.(true);
+    onError('');
+  }, [active, device, onActiveChange, onError, onPausedChange, onReset, paused]);
 
   const switchCamera = useCallback(() => {
     const wasActive = activeRef.current;
@@ -167,7 +195,7 @@ export function ClearSignCamera({ showLandmarks, onFrame, onReset, onError, lowP
   }, [stop]);
 
   const hasCameraPermission = hasPermission;
-  const cameraVisible = active && hasCameraPermission && Boolean(device) && hasNativePlugin;
+  const cameraVisible = active && !paused && hasCameraPermission && Boolean(device) && hasNativePlugin;
 
   return (
     <View style={styles.container}>
@@ -211,11 +239,11 @@ export function ClearSignCamera({ showLandmarks, onFrame, onReset, onError, lowP
         ) : (
           <View style={styles.placeholder}>
             <Text style={styles.cameraGlyph}>◉</Text>
-            <Text style={styles.placeholderTitle}>{!hasNativePlugin ? 'Native vision module unavailable' : !hasPermission ? 'Camera permission required' : !device ? 'Camera unavailable' : 'Camera is off'}</Text>
+            <Text style={styles.placeholderTitle}>{!hasNativePlugin ? 'Native vision module unavailable' : !hasPermission ? 'Camera permission required' : !device ? 'Camera unavailable' : paused ? 'Tracking paused' : 'Camera is off'}</Text>
             <Text style={styles.placeholderText}>
               {permissionRequested && !hasPermission
                 ? 'Enable camera access in system settings or continue with sample replay.'
-                : 'Live camera access starts only when you press Start. Video frames remain on this device.'}
+                : paused ? 'Camera capture is paused. Resume when you are ready to sign again.' : 'Live camera access starts only when you press Start. Video frames remain on this device.'}
             </Text>
             {permissionRequested && !hasPermission && (
               <Pressable onPress={() => void Linking.openSettings()} accessibilityRole="button" style={styles.settingsLink}>
@@ -237,6 +265,15 @@ export function ClearSignCamera({ showLandmarks, onFrame, onReset, onError, lowP
             <Text style={styles.primaryButtonText}>Start camera</Text>
           </Pressable>
         ) : (
+          <>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={paused ? 'Resume camera tracking' : 'Pause camera tracking'}
+            style={styles.secondaryButton}
+            onPress={paused ? resume : pause}
+          >
+            <Text style={styles.secondaryButtonText}>{paused ? 'Resume tracking' : 'Pause tracking'}</Text>
+          </Pressable>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Stop camera and tracking"
@@ -245,6 +282,7 @@ export function ClearSignCamera({ showLandmarks, onFrame, onReset, onError, lowP
           >
             <Text style={styles.stopButtonText}>Stop camera</Text>
           </Pressable>
+          </>
         )}
         <Pressable
           accessibilityRole="button"
