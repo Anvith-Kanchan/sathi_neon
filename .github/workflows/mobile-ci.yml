@@ -32,8 +32,8 @@ jobs:
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
       - name: Commit lockfile only when it changes
         run: |
-          if [ -f mobile/package-lock.json ] && git diff --quiet -- mobile/package-lock.json; then
-            echo "Mobile lockfile is already current."
+          if [ -f mobile/package-lock.json ] && [ -z "$(git status --porcelain -- mobile/package-lock.json)" ]; then
+            echo "Mobile lockfile is already committed and current."
             exit 0
           fi
           git config user.name "github-actions[bot]"
