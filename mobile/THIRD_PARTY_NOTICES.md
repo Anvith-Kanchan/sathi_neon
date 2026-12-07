@@ -11,6 +11,6 @@
 
 ## Google MediaPipe Tasks and model assets
 
-- Native SDKs: MediaPipe Tasks Vision Android and iOS, obtained through Maven and CocoaPods as documented in `docs/NATIVE_MEDIAPIPE_IMPLEMENTATION.md`.
+- Native SDKs: Android MediaPipe Tasks Vision from Google's Maven artifact `com.google.mediapipe:tasks-vision`; iOS MediaPipe Tasks Vision from Google's Swift Package `https://github.com/google-ai-edge/mediapipe`, product `MediaPipeTasksVision`, version floor 1.3.0. React Native CocoaPods dependencies are still installed by `pod install`, but MediaPipe itself is added through Swift Package Manager.
 - Hand and Pose task model files are downloaded from versioned Google MediaPipe model asset URLs by `scripts/download-mediapipe-models.mjs`.
 - Model terms/licences and model card references are documented by Google MediaPipe. Do not distribute modified model files without observing their upstream terms.
