@@ -1,6 +1,7 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  AccessibilityInfo,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -9,6 +10,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
+import * as Battery from 'expo-battery';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { FrameLandmarks, TranscriptToken } from '../../../frontend/src/types/asl';
@@ -43,13 +45,13 @@ export default function TranslatorScreen() {
   const [engineError, setEngineError] = useState('');
   const [cameraError, setCameraError] = useState('');
   const [cameraActive, setCameraActive] = useState(false);
+  const [batteryLow, setBatteryLow] = useState(false);
   const [segmentState, setSegmentState] = useState<SegmentState>('IDLE');
   const [metrics, setMetrics] = useState(INITIAL_METRICS);
   const [showManual, setShowManual] = useState(false);
   const [runningSample, setRunningSample] = useState<SampleFixtureId | null>(null);
   const [sampleMessage, setSampleMessage] = useState('');
-  const [partnerReply, setPartnerReply] = useState('');
-  const [inferenceBusy, setInferenceBusy] = useState(false);
+    const [inferenceBusy, setInferenceBusy] = useState(false);
 
   const segmenterRef = useRef(new TemporalSignSegmenter());
   const generationRef = useRef(0);
@@ -58,6 +60,8 @@ export default function TranslatorScreen() {
   const lastMetricsUpdateRef = useRef(0);
   const lastTimestampRef = useRef(0);
   const cameraActiveRef = useRef(false);
+  const lastAnnouncedDecisionRef = useRef<string | null>(null);
+  const lowPowerActive = settings.lowPowerMode || batteryLow;
 
   useEffect(() => {
     if (mobileEngineCache) {
@@ -76,6 +80,17 @@ export default function TranslatorScreen() {
   }, []);
 
   useEffect(() => {
+    let mounted = true;
+    void Battery.getBatteryLevelAsync().then((level) => {
+      if (mounted) setBatteryLow(level >= 0 && level <= 0.2);
+    }).catch(() => undefined);
+    const subscription = Battery.addBatteryLevelListener(({ batteryLevel }) => {
+      setBatteryLow(batteryLevel >= 0 && batteryLevel <= 0.2);
+    });
+    return () => { mounted = false; subscription.remove(); };
+  }, []);
+
+  useEffect(() => {
     cameraActiveRef.current = cameraActive;
     if (cameraActive && settings.keepScreenAwake) {
       void activateKeepAwakeAsync('clearsign-active-translation');
@@ -84,6 +99,16 @@ export default function TranslatorScreen() {
     }
     return () => { void deactivateKeepAwake('clearsign-active-translation'); };
   }, [cameraActive, settings.keepScreenAwake]);
+
+  useEffect(() => {
+    if (!lastDecision || lastAnnouncedDecisionRef.current === lastDecision.id) return;
+    lastAnnouncedDecisionRef.current = lastDecision.id;
+    AccessibilityInfo.announceForAccessibility(
+      lastDecision.status === 'CONFIDENT'
+        ? `Candidate ready: ${lastDecision.candidates[0]?.englishLabel ?? 'supported sign'}. Review and confirm.`
+        : `Recognition uncertain. ${lastDecision.reason}`,
+    );
+  }, [lastDecision?.id]);
 
   useEffect(() => {
     if (!settings.haptics || !lastDecision) return;
@@ -224,8 +249,8 @@ export default function TranslatorScreen() {
     : 'CAMERA OFF';
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top','left','right']}>
-      <ScrollView style={styles.page} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <SafeAreaView style={[styles.safe, settings.highContrast && styles.highContrastPage]} edges={['top','left','right']}>
+      <ScrollView style={[styles.page, settings.highContrast && styles.highContrastPage]} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.topBar}>
           <View style={styles.brandGroup}>
             <View style={styles.mark}><Text style={styles.markText}>CS</Text></View>
@@ -236,9 +261,10 @@ export default function TranslatorScreen() {
 
         <View style={styles.headingRow}>
           <View style={{ flex: 1 }}><Text style={styles.pageTitle}>Live translator</Text><Text style={styles.subtitle}>Make a sign, review the candidate, then confirm.</Text></View>
-          <View style={styles.statePill}><View style={[styles.stateDot, cameraActive && styles.stateDotActive]} /><Text style={styles.stateText}>{stateLabel}</Text></View>
+          <View style={[styles.statePill, settings.highContrast && styles.highContrastBorder]}><View style={[styles.stateDot, cameraActive && styles.stateDotActive]} /><Text style={styles.stateText}>{stateLabel}</Text></View>
         </View>
 
+        {batteryLow && cameraActive && !settings.lowPowerMode ? <View style={styles.powerNotice}><Text style={styles.powerNoticeText}>Battery is below 20%. Power-saving frame sampling is enabled; fast hand movements may be missed.</Text></View> : null}
         {verificationOnly ? <View style={styles.warning}>
           <Text style={styles.warningTitle}>Verification model · not ASL validated</Text>
           <Text style={styles.warningBody}>The installed TCN weights are synthetic pipeline-verification weights. Sample replay proves the code path runs; it does not prove real-world ASL recognition accuracy.</Text>
@@ -249,7 +275,7 @@ export default function TranslatorScreen() {
 
         <ClearSignCamera
           showLandmarks={settings.showLandmarks}
-          lowPower={settings.lowPowerMode}
+          lowPower={lowPowerActive}
           canStart={Boolean(engine)}
           onFrame={onNativeFrame}
           onReset={resetRecognition}
@@ -267,7 +293,7 @@ export default function TranslatorScreen() {
           <View style={styles.trackingFooter}>
             <Text style={styles.metric}>FPS {metrics.fps.toFixed(0)}</Text>
             <Text style={styles.metric}>{inferenceBusy ? 'RUNNING INFERENCE' : 'MODEL READY'}</Text>
-            <Text style={styles.metric}>{settings.lowPowerMode ? 'LOW POWER' : 'NORMAL'}</Text>
+            <Text style={styles.metric}>{lowPowerActive ? 'LOW POWER' : 'NORMAL'}</Text>
           </View>
           {cameraActive && !metrics.leftHandDetected && !metrics.rightHandDetected
             ? <Text style={styles.guidance}>Keep both hands and upper body in view, with clear lighting and some space around your hands.</Text>
@@ -277,6 +303,7 @@ export default function TranslatorScreen() {
         {cameraError ? <View style={styles.errorCard}><Text style={styles.errorText}>{cameraError}</Text></View> : null}
 
         <CandidatePanel
+          highContrast={settings.highContrast}
           decision={lastDecision}
           onConfirm={handleDecision}
           onDismiss={() => setLastDecision(null)}
@@ -306,6 +333,7 @@ export default function TranslatorScreen() {
         {showManual ? <ManualFingerspelling onCommitWord={commitFingerspelledWord} /> : null}
 
         <TranscriptSection
+          highContrast={settings.highContrast}
           tokens={transcript.tokens}
           canUndo={transcript.history.length > 0}
           speechRate={settings.speechRate}
@@ -317,7 +345,7 @@ export default function TranslatorScreen() {
         />
 
         <View style={styles.partnerHeader}><View style={{ flex: 1 }}><Text style={styles.sectionTitle}>TWO-WAY COMMUNICATION</Text><Text style={styles.subtitle}>Type a reply for the signer.</Text></View></View>
-        <PartnerReplyPanel onDisplay={(text) => { setPartnerReply(text); router.push({ pathname: '/partner-display', params: { text } }); }} />
+        <PartnerReplyPanel highContrast={settings.highContrast} onDisplay={(text) => { router.push({ pathname: '/partner-display', params: { text } }); }} />
 
         <View style={styles.bottomNote}><Text style={styles.bottomNoteText}>ClearSign supports 20 isolated ASL glosses. It is not a continuous ASL grammar translator or a substitute for a qualified interpreter in high-stakes communication.</Text></View>
       </ScrollView>
@@ -353,6 +381,10 @@ const styles = StyleSheet.create({
   warningBody: { color: '#604C2E', fontSize: 10, lineHeight: 16 },
   loadingCard: { backgroundColor: theme.colors.surface, borderRadius: 12, padding: 12, flexDirection: 'row', gap: 9, alignItems: 'center' },
   loadingText: { color: theme.colors.muted, fontSize: 11 },
+  highContrastPage: { backgroundColor: '#FFFFFF' },
+  highContrastBorder: { borderColor: '#000000', borderWidth: 2 },
+  powerNotice: { backgroundColor: '#F7EBD5', borderRadius: 10, padding: 10 },
+  powerNoticeText: { color: '#56380D', fontWeight: '800', fontSize: 10, lineHeight: 15 },
   trackingCard: { backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.border, borderRadius: 14, padding: 13, gap: 10 },
   trackingHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   sectionTitle: { color: theme.colors.ink, fontSize: 10, fontWeight: '900', letterSpacing: 1.1 },
