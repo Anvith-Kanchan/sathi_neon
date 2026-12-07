@@ -18,7 +18,8 @@
     "models:verify": "node scripts/verify-clear-sign-model.mjs",
     "prestart": "npm run models:verify",
     "pretypecheck": "npm run models:verify",
-    "pretest": "npm run models:verify"
+    "pretest": "npm run models:verify",
+    "postinstall": "node scripts/patch-worklets-core-rn088.mjs"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",
