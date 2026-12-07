@@ -1,20 +1,35 @@
 # Device Compatibility and Validation
 
-## Target matrix
+## Automated build coverage
 
-| Platform | Target | Validation |
+The branch-specific workflow builds:
+- Android debug APK on Ubuntu with JDK 17 / Android API 37
+- iOS Simulator app on macOS with Xcode 26
+- Android emulator Maestro flows for onboarding, sample replay, confirmation/candidate handling, typed partner display, settings, vocabulary, practice and privacy navigation
+
+These jobs verify that native code compiles and UI automation works with simulator/emulator inputs. They do not certify physical camera quality, actual signer recognition or battery/thermal behaviour.
+
+## Physical device matrix (not yet executed)
+
+| Platform | Target | Required manual checks |
 |---|---|---|
-| Android | Lower/mid-range phone | Portrait, two hands, sustained session, battery/thermal |
-| Android | Current flagship | Camera orientation, session lifecycle, responsiveness |
-| Android | Emulator | Navigation, permission mocks, sample replay, CI build |
-| iOS | Supported physical iPhone | Camera permission, two hands, interruption, voice |
-| iOS | Simulator | UI, navigation, accessibility, deterministic fixture tests |
-| Both | Small/large screens and tablets | Safe areas, rotations, split layouts, large text |
+| Android | Lower/mid-range phone | sustained two-hand capture, low light, thermal/battery, camera interruptions |
+| Android | Current flagship | front/rear mapping, orientation, camera switching, real sign frame quality |
+| Android | Physical device with offline English pack | just-in-time on-device dictation permission and fallback |
+| iOS | Supported physical iPhone | front-camera mirroring/handedness, orientation, Metal/CPU fallback, interruption, VoiceOver |
+| Both | Small/large phones and tablets | safe areas, rotation, large text, TalkBack/VoiceOver, minimum touch sizes |
 
-## Measurements required
+## Measurements to record
 
-Record exact device model, OS build, app commit SHA, lighting, resolution and run duration. Measure camera FPS, landmark processing latency, feature/inference latency, segment-to-candidate latency, memory, loading time, battery and thermal state.
+For every actual physical run record exact device model, OS build, app commit SHA, lighting, camera position/resolution, run duration and whether both hands were visible. Measure:
+- camera FPS and frame drop rate
+- hand and pose landmark latency
+- feature extraction / TCN inference / segment-to-candidate latency
+- RAM and model load time
+- battery consumption over a sustained session
+- thermal state and temperature/power warnings
+- handedness and landmark stability across camera switches/rotation
 
 ## Current status
 
-No physical device or simulator measurements are asserted by this document. Mark each platform/hardware item as not yet verified until an actual run is recorded.
+No physical device or simulator measurement is claimed by this document until a workflow run or hands-on session produces evidence. Thermal-state-aware throttling is not implemented; low-power sampling currently reacts to explicit settings and a battery level threshold only.
