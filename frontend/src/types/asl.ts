@@ -21,11 +21,7 @@ export interface SegmentEvent {
   reason?: string;
 }
 
-export type DecisionStatus =
-  | 'CONFIDENT'
-  | 'AMBIGUOUS'
-  | 'UNCERTAIN'
-  | 'LOW_TRACKING_QUALITY';
+export type DecisionStatus = 'CONFIDENT' | 'AMBIGUOUS' | 'UNCERTAIN' | 'LOW_TRACKING_QUALITY';
 
 export interface RankedCandidate {
   classIndex: number;
@@ -68,16 +64,9 @@ export interface ModelManifest {
   input_shape: [number, number, number];
   num_classes: number;
   classes: string[];
-  artifacts: {
-    weights_json: string;
-    onnx: string | null;
-  };
+  artifacts: { weights_json: string; onnx: string | null };
   calibration: CalibrationConfig;
-  parity_check: {
-    max_abs_diff: number;
-    tolerance: number;
-    passed: boolean;
-  };
+  parity_check: { max_abs_diff: number; tolerance: number; passed: boolean };
   evaluation_summary: Record<string, unknown>;
 }
 
@@ -86,9 +75,10 @@ export interface SignVocabItem {
   gloss: string;
   englishLabel: string;
   category: string;
-  handednessType: 'one-handed' | 'two-handed-symmetric' | 'two-handed-asymmetric';
+  /** 'not-documented' means this repository does not contain a verified hand configuration. */
+  handednessType: 'one-handed' | 'two-handed-symmetric' | 'two-handed-asymmetric' | 'not-documented';
   primaryLocation: string;
-  motionType: 'dynamic' | 'repeated' | 'directional';
+  motionType: 'dynamic' | 'repeated' | 'directional' | 'not-documented';
   briefDescription: string;
 }
 
