@@ -177,17 +177,28 @@ function addIosSourcesToProject(config) {
   return withXcodeProject(config, (mod) => {
     const project = mod.modResults;
     const target = project.getFirstTarget().uuid;
+
+    // node-xcode's addSourceFile/addResourceFile third argument is a PBXGroup
+    // UUID, not a display name. Ensure a real group exists under the main group.
+    let groupKey = project.findPBXGroupKey({ name: 'ClearSign' });
+    if (!groupKey) {
+      groupKey = project.pbxCreateGroup('ClearSign', 'ClearSign');
+      const mainGroupKey = project.getFirstProject().firstProject.mainGroup;
+      project.addToPbxGroup(groupKey, mainGroupKey);
+    }
+
+    // The file paths are relative to the ClearSign group path on disk.
     for (const file of [
-      'ClearSign/PoseLandmarkerPlugin.swift',
-      'ClearSign/PoseLandmarkerPlugin.m',
+      'PoseLandmarkerPlugin.swift',
+      'PoseLandmarkerPlugin.m',
     ]) {
-      if (!project.hasFile(file)) project.addSourceFile(file, { target }, 'ClearSign');
+      if (!project.hasFile(file)) project.addSourceFile(file, { target }, groupKey);
     }
     for (const file of [
-      'ClearSign/pose_landmarker_lite.task',
-      'ClearSign/hand_landmarker.task',
+      'pose_landmarker_lite.task',
+      'hand_landmarker.task',
     ]) {
-      if (!project.hasFile(file)) project.addResourceFile(file, { target }, 'ClearSign');
+      if (!project.hasFile(file)) project.addResourceFile(file, { target }, groupKey);
     }
 
     const targetInfo = project.pbxNativeTargetSection()[target];
