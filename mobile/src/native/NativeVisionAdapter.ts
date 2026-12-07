@@ -1,4 +1,4 @@
-import type { FrameLandmarks } from '../../frontend/src/types/asl';
+import type { FrameLandmarks } from '../../../frontend/src/types/asl';
 
 export type NativeCameraState =
   | 'idle' | 'requesting' | 'ready' | 'streaming' | 'paused'
