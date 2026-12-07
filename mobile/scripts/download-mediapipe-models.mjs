@@ -42,6 +42,22 @@ for (const asset of assets) results.push(await download(asset));
 const sourceManifest = JSON.parse(
   await readFile(path.resolve(root, '..', 'models', 'model_manifest.json'), 'utf8'),
 );
+const weightsPath = path.resolve(root, '..', 'models', 'clearsign_tcn_v1.weights.json');
+const weightsBuffer = await readFile(weightsPath);
+const weightsJson = JSON.parse(weightsBuffer.toString('utf8'));
+const weightsSha256 = createHash('sha256').update(weightsBuffer).digest('hex');
+if (weightsJson.architecture !== sourceManifest.model_name ||
+    weightsJson.version !== sourceManifest.model_version ||
+    weightsJson.input_dim !== 174 ||
+    weightsJson.num_classes !== 20 ||
+    weightsJson.hidden_dim !== 96) {
+  throw new Error('The bundled ClearSign TCN weights do not match the checked-in model manifest.');
+}
+if (JSON.stringify(sourceManifest.input_shape) !== JSON.stringify([1, 48, 174]) ||
+    sourceManifest.classes?.length !== 20 ||
+    sourceManifest.parity_check?.passed !== true) {
+  throw new Error('ClearSign model manifest failed the mobile packaging contract.');
+}
 if (sourceManifest.training_provenance !== 'pipeline_verification_weights' ||
     sourceManifest.is_real_world_asl_trained !== false) {
   throw new Error('The expected verification-only model provenance has changed. Review the mobile disclosure before continuing.');
@@ -51,6 +67,9 @@ const integrity = {
   generatedAt: new Date().toISOString(),
   assets: results,
   clearsignModel: {
+    weightsFile: 'models/clearsign_tcn_v1.weights.json',
+    weightsBytes: weightsBuffer.byteLength,
+    weightsSha256,
     modelName: sourceManifest.model_name,
     modelVersion: sourceManifest.model_version,
     inputShape: sourceManifest.input_shape,
