@@ -5,13 +5,13 @@ const {
   withAppBuildGradle,
   withDangerousMod,
   withMainApplication,
-  withPodfile,
   withXcodeProject,
 } = require('expo/config-plugins');
 
 const ANDROID_PACKAGE = 'org.clearsign.mobile.vision';
 const FRAME_PROCESSOR_NAME = 'poseLandmarker';
-const MEDIAPIPE_POD = "pod 'MediaPipeTasksVision', '~> 0.10.14'";
+const MEDIAPIPE_SWIFT_PACKAGE = 'https://github.com/google-ai-edge/mediapipe';
+const MEDIAPIPE_SWIFT_VERSION = '1.3.0';
 
 function copyRequired(source, destination, label) {
   if (!fs.existsSync(source)) {
@@ -46,15 +46,12 @@ function addAndroidGradleDependency(config) {
 function registerAndroidFrameProcessor(config) {
   return withMainApplication(config, (mod) => {
     let source = mod.modResults.contents;
-    if (source.includes('FrameProcessorPluginRegistry.addFrameProcessorPlugin')) {
-      return mod;
-    }
+    if (source.includes('FrameProcessorPluginRegistry.addFrameProcessorPlugin')) return mod;
 
     source = source.replace(
       /^(package [^\n]+\n)/m,
       `$1\nimport com.mrousavy.camera.frameprocessors.FrameProcessorPluginRegistry\nimport ${ANDROID_PACKAGE}.PoseLandmarkerFrameProcessorPlugin\n`,
     );
-
     const registration = `
   companion object {
     init {
@@ -74,57 +71,104 @@ function registerAndroidFrameProcessor(config) {
   });
 }
 
-function addIosPodAndLinkerFix(config) {
-  return withPodfile(config, (mod) => {
-    let podfile = mod.modResults.contents;
-    if (!podfile.includes('MediaPipeTasksVision')) {
-      const targetMatch = podfile.match(/target ['"][^'"]+['"] do\n/);
-      if (!targetMatch || targetMatch.index == null) {
-        throw new Error('Could not locate the iOS app target in Podfile to add MediaPipeTasksVision.');
-      }
-      const insertAt = targetMatch.index + targetMatch[0].length;
-      podfile = podfile.slice(0, insertAt) + `  ${MEDIAPIPE_POD}\n` + podfile.slice(insertAt);
+function addIosSwiftPackageDependency(config) {
+  return withXcodeProject(config, (mod) => {
+    const project = mod.modResults;
+    const rootUuid = project.hash.project.rootObject;
+    const rootProject = project.hash.project.objects.PBXProject?.[rootUuid];
+    if (!rootProject) throw new Error('Could not find the root PBXProject object to add MediaPipeTasksVision.');
+
+    const target = project.getFirstTarget().uuid;
+    const targetInfo = project.pbxNativeTargetSection()[target];
+    if (!targetInfo) throw new Error('Could not find the ClearSign iOS application target.');
+
+    project.hash.project.objects.XCRemoteSwiftPackageReference ??= {};
+    project.hash.project.objects.XCSwiftPackageProductDependency ??= {};
+    project.hash.project.objects.PBXBuildFile ??= {};
+    rootProject.packageReferences ??= [];
+    targetInfo.packageProductDependencies ??= [];
+
+    const packageSection = project.hash.project.objects.XCRemoteSwiftPackageReference;
+    let packageUuid = Object.keys(packageSection).find((key) => {
+      if (key.endsWith('_comment')) return false;
+      return packageSection[key]?.repositoryURL === MEDIAPIPE_SWIFT_PACKAGE;
+    });
+
+    if (!packageUuid) {
+      packageUuid = project.generateUuid();
+      packageSection[packageUuid] = {
+        isa: 'XCRemoteSwiftPackageReference',
+        repositoryURL: MEDIAPIPE_SWIFT_PACKAGE,
+        requirement: {
+          kind: 'upToNextMajorVersion',
+          minimumVersion: MEDIAPIPE_SWIFT_VERSION,
+        },
+      };
+      packageSection[`${packageUuid}_comment`] = 'XCRemoteSwiftPackageReference "mediapipe"';
+      rootProject.packageReferences.push({
+        value: packageUuid,
+        comment: 'XCRemoteSwiftPackageReference "mediapipe"',
+      });
+    } else if (!rootProject.packageReferences.some((item) => item.value === packageUuid)) {
+      rootProject.packageReferences.push({
+        value: packageUuid,
+        comment: 'XCRemoteSwiftPackageReference "mediapipe"',
+      });
     }
 
-    if (!podfile.includes('CLEAR_SIGN_MEDIAPIPE_LINKER_FIX')) {
-      const postInstallAt = podfile.indexOf('react_native_post_install(');
-      if (postInstallAt < 0) {
-        throw new Error('Could not locate react_native_post_install in Podfile to apply MediaPipe linker settings.');
-      }
-      const postInstallEnd = podfile.indexOf('\n  end', postInstallAt);
-      if (postInstallEnd < 0) {
-        throw new Error('Could not locate the post_install block end in Podfile.');
-      }
-      const fix = String.raw`
-    # CLEAR_SIGN_MEDIAPIPE_LINKER_FIX: MediaPipe's static xcframeworks need framework linking.
-    installer.pods_project.targets.each do |target|
-      target.build_configurations.each do |build_config|
-        build_config.build_settings['CLANG_CXX_LANGUAGE_STANDARD'] = 'c++20'
-        build_config.build_settings['CLANG_CXX_LIBRARY'] = 'libc++'
-      end
-    end
+    const productSection = project.hash.project.objects.XCSwiftPackageProductDependency;
+    let productUuid = Object.keys(productSection).find((key) => {
+      if (key.endsWith('_comment')) return false;
+      const entry = productSection[key];
+      return entry?.productName === 'MediaPipeTasksVision' && entry?.package === packageUuid;
+    });
 
-    xcf_vision = '${PODS_ROOT}/MediaPipeTasksVision/frameworks/MediaPipeTasksVision.xcframework'
-    xcf_common = '${PODS_ROOT}/MediaPipeTasksCommon/frameworks/MediaPipeTasksCommon.xcframework'
-    Dir.glob(File.join(installer.sandbox.root, 'Target Support Files', 'Pods-ClearSign', '*.xcconfig')).each do |xcconfig_path|
-      contents = File.read(xcconfig_path)
-      contents = contents.gsub('-l"MediaPipeTasksCommon"', '-framework "MediaPipeTasksCommon"')
-      contents = contents.gsub('-l"MediaPipeTasksVision"', '-framework "MediaPipeTasksVision"')
-      unless contents.include?('MediaPipeTasksVision.xcframework/ios-arm64')
-        contents += "\\nFRAMEWORK_SEARCH_PATHS = $(inherited) \"#{xcf_vision}/ios-arm64\" \"#{xcf_common}/ios-arm64\""
-      end
-      File.write(xcconfig_path, contents)
-    end
-
-    Dir.glob(File.join(installer.sandbox.root, 'Target Support Files', '**', '*.xcconfig')).each do |xcconfig_path|
-      contents = File.read(xcconfig_path)
-      patched = contents.gsub(/CLANG_CXX_LANGUAGE_STANDARD = (?:\"?(?:gnu\\+\\+14|gnu\\+\\+17|c\\+\\+14|c\\+\\+17)\"?)/, 'CLANG_CXX_LANGUAGE_STANDARD = c++20')
-      File.write(xcconfig_path, patched) if patched != contents
-    end
-`;
-      podfile = podfile.slice(0, postInstallEnd) + fix + podfile.slice(postInstallEnd);
+    if (!productUuid) {
+      productUuid = project.generateUuid();
+      productSection[productUuid] = {
+        isa: 'XCSwiftPackageProductDependency',
+        package: packageUuid,
+        productName: 'MediaPipeTasksVision',
+      };
+      productSection[`${productUuid}_comment`] = 'MediaPipeTasksVision';
+      targetInfo.packageProductDependencies.push({
+        value: productUuid,
+        comment: 'MediaPipeTasksVision',
+      });
+    } else if (!targetInfo.packageProductDependencies.some((item) => item.value === productUuid)) {
+      targetInfo.packageProductDependencies.push({
+        value: productUuid,
+        comment: 'MediaPipeTasksVision',
+      });
     }
-    mod.modResults.contents = podfile;
+
+    const frameworkPhaseRef = targetInfo.buildPhases.find((reference) =>
+      project.hash.project.objects.PBXFrameworksBuildPhase?.[reference.value],
+    );
+    if (!frameworkPhaseRef) throw new Error('Could not find the iOS Frameworks build phase for MediaPipeTasksVision.');
+
+    const frameworkPhase = project.hash.project.objects.PBXFrameworksBuildPhase[frameworkPhaseRef.value];
+    frameworkPhase.files ??= [];
+    const buildFileSection = project.hash.project.objects.PBXBuildFile;
+    const buildFilePresent = Object.keys(buildFileSection).some((key) => {
+      if (key.endsWith('_comment')) return false;
+      return buildFileSection[key]?.productRef === productUuid;
+    });
+
+    if (!buildFilePresent) {
+      const buildFileUuid = project.generateUuid();
+      buildFileSection[buildFileUuid] = {
+        isa: 'PBXBuildFile',
+        productRef: productUuid,
+        productRef_comment: 'MediaPipeTasksVision',
+      };
+      buildFileSection[`${buildFileUuid}_comment`] = 'MediaPipeTasksVision in Frameworks';
+      frameworkPhase.files.push({
+        value: buildFileUuid,
+        comment: 'MediaPipeTasksVision in Frameworks',
+      });
+    }
+
     return mod;
   });
 }
@@ -133,22 +177,17 @@ function addIosSourcesToProject(config) {
   return withXcodeProject(config, (mod) => {
     const project = mod.modResults;
     const target = project.getFirstTarget().uuid;
-    const sourceFiles = [
+    for (const file of [
       'ClearSign/PoseLandmarkerPlugin.swift',
       'ClearSign/PoseLandmarkerPlugin.m',
-    ];
-    for (const file of sourceFiles) {
-      if (!project.hasFile(file)) {
-        project.addSourceFile(file, { target }, 'ClearSign');
-      }
+    ]) {
+      if (!project.hasFile(file)) project.addSourceFile(file, { target }, 'ClearSign');
     }
     for (const file of [
       'ClearSign/pose_landmarker_lite.task',
       'ClearSign/hand_landmarker.task',
     ]) {
-      if (!project.hasFile(file)) {
-        project.addResourceFile(file, { target }, 'ClearSign');
-      }
+      if (!project.hasFile(file)) project.addResourceFile(file, { target }, 'ClearSign');
     }
 
     const targetInfo = project.pbxNativeTargetSection()[target];
@@ -156,7 +195,7 @@ function addIosSourcesToProject(config) {
     for (const entry of configList.buildConfigurations) {
       const buildConfig = project.pbxXCBuildConfigurationSection()[entry.value];
       buildConfig.buildSettings.SWIFT_OBJC_BRIDGING_HEADER = '"$(SRCROOT)/ClearSign/BridgingHeader.h"';
-      buildConfig.buildSettings.IPHONEOS_DEPLOYMENT_TARGET = '15.1';
+      buildConfig.buildSettings.IPHONEOS_DEPLOYMENT_TARGET = '16.4';
     }
     return mod;
   });
@@ -165,7 +204,7 @@ function addIosSourcesToProject(config) {
 function withClearSignMediaPipe(config) {
   config = addAndroidGradleDependency(config);
   config = registerAndroidFrameProcessor(config);
-  config = addIosPodAndLinkerFix(config);
+  config = addIosSwiftPackageDependency(config);
   config = addIosSourcesToProject(config);
 
   config = withDangerousMod(config, ['android', async (mod) => {
@@ -205,7 +244,7 @@ function withClearSignMediaPipe(config) {
     return mod;
   }]);
 
-  return createRunOncePlugin(config, 'withClearSignMediaPipe', '0.2.0');
+  return createRunOncePlugin(config, 'withClearSignMediaPipe', '0.3.0');
 }
 
 module.exports = withClearSignMediaPipe;
