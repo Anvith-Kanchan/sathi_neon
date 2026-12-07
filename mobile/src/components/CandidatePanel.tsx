@@ -6,11 +6,12 @@ import { theme } from '../theme';
 
 interface Props {
   decision: RecognitionDecision | null;
+  highContrast?: boolean;
   onConfirm: (gloss: string, englishLabel: string, confidence?: number, correction?: boolean) => void;
   onDismiss: () => void;
 }
 
-export function CandidatePanel({ decision, onConfirm, onDismiss }: Props) {
+export function CandidatePanel({ decision, onConfirm, onDismiss, highContrast = false }: Props) {
   const [manualOpen, setManualOpen] = useState(false);
   const [query, setQuery] = useState('');
   const filtered = useMemo(() => CORE_VOCABULARY.filter((item) => {
@@ -19,7 +20,7 @@ export function CandidatePanel({ decision, onConfirm, onDismiss }: Props) {
   }), [query]);
 
   if (!decision) {
-    return <View style={styles.card}>
+    return <View style={[styles.card, highContrast && styles.highContrastCard]}>
       <View style={styles.row}><Text style={styles.title}>Current sign</Text><Text style={styles.ready}>READY</Text></View>
       <Text style={styles.body}>Make one supported isolated sign in front of the camera. Review the candidate before adding anything to the transcript.</Text>
       <Pressable onPress={() => setManualOpen(true)} accessibilityRole="button" style={styles.secondaryButton}><Text style={styles.secondaryText}>Correct manually</Text></Pressable>
@@ -73,6 +74,7 @@ function ManualPicker({ visible, query, setQuery, onClose, onSelect, items }: {
 }
 
 const styles = StyleSheet.create({
+  highContrastCard: { backgroundColor: '#FFFFFF', borderColor: '#000000', borderWidth: 2 },
   card: { backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.border, borderRadius: 18, padding: 16, gap: 12 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   title: { color: theme.colors.ink, fontSize: 17, fontWeight: '900' },
