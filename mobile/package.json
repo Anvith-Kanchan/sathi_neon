@@ -15,7 +15,10 @@
     "lint": "eslint app src tests plugins --max-warnings=0",
     "models:download": "npm run models:verify && node scripts/download-mediapipe-models.mjs",
     "doctor": "npx expo-doctor",
-    "models:verify": "node scripts/verify-clear-sign-model.mjs"
+    "models:verify": "node scripts/verify-clear-sign-model.mjs",
+    "prestart": "npm run models:verify",
+    "pretypecheck": "npm run models:verify",
+    "pretest": "npm run models:verify"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",
@@ -40,7 +43,8 @@
     "react-native-vision-camera": "4.7.3",
     "react-native-worklets-core": "1.6.3",
     "expo-speech-recognition": "58.1.2",
-    "react-native-worklets": "0.14.1"
+    "react-native-worklets": "0.14.1",
+    "js-sha256": "1.0.0"
   },
   "devDependencies": {
     "@babel/core": "^7.26.0",
