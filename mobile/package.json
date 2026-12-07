@@ -13,8 +13,9 @@
     "test": "jest --runInBand",
     "test:watch": "jest --watch",
     "lint": "eslint app src tests plugins --max-warnings=0",
-    "models:download": "node scripts/download-mediapipe-models.mjs",
-    "doctor": "npx expo-doctor"
+    "models:download": "npm run models:verify && node scripts/download-mediapipe-models.mjs",
+    "doctor": "npx expo-doctor",
+    "models:verify": "node scripts/verify-clear-sign-model.mjs"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",
