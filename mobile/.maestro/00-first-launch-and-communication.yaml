@@ -1,0 +1,21 @@
+appId: org.clearsign.mobile
+---
+- launchApp:
+    clearState: true
+- assertVisible: ClearSign
+- tapOn: "I understand the model is for pipeline verification, not validated ASL translation."
+- tapOn: "Continue to ClearSign"
+- assertVisible: "Live translator"
+- tapOn: "HELP"
+- assertVisible:
+    text: "Candidate review"
+    optional: false
+- tapOn: "Correct manually"
+- tapOn: "Help"
+- assertVisible: "HELP"
+- tapOn: "Type or dictate a partner reply"
+- inputText: "Thank you for your patience."
+- tapOn: "Display reply"
+- assertVisible: "Thank you for your patience."
+- tapOn: "Close"
+- assertVisible: "Live translator"
