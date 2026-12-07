@@ -7,10 +7,7 @@ import type {
 } from '../../../frontend/src/types/asl';
 import { CORE_VOCABULARY } from '../../../frontend/src/data/vocabulary';
 import { PureTsTcnRunner, type TcnWeightsJson } from '../../../frontend/src/recognition/tcnInference';
-import {
-  computeFrameTrackingQuality,
-  type SegmenterConfig,
-} from '../../../frontend/src/recognition/temporalSegmenter';
+import { computeFrameTrackingQuality } from '../../../frontend/src/recognition/temporalSegmenter';
 import { evaluateUncertaintyGate } from '../../../frontend/src/recognition/uncertaintyGate';
 import { extractSequenceFeatures, SEQUENCE_LENGTH } from '../../../frontend/src/vision/featureExtractor';
 import { validateMobileManifest } from '../core/modelManifest';
