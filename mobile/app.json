@@ -10,7 +10,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "org.clearsign.mobile",
-      "deploymentTarget": "15.1",
+      "deploymentTarget": "16.4",
       "infoPlist": {
         "NSCameraUsageDescription": "ClearSign uses the camera only while you are translating. Hand and pose tracking stay on this device.",
         "NSMicrophoneUsageDescription": "ClearSign uses the microphone only when you explicitly start on-device partner dictation.",
