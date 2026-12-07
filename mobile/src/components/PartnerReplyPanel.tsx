@@ -3,7 +3,7 @@ import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-na
 import { ExpoSpeechRecognitionModule } from 'expo-speech-recognition';
 import { theme } from '../theme';
 
-export function PartnerReplyPanel({ onDisplay }: { onDisplay: (text: string) => void }) {
+export function PartnerReplyPanel({ onDisplay, highContrast = false }: { onDisplay: (text: string) => void; highContrast?: boolean }) {
   const [draft, setDraft] = useState('');
   const [recent, setRecent] = useState<string[]>([]);
   const [listening, setListening] = useState(false);
@@ -127,7 +127,7 @@ export function PartnerReplyPanel({ onDisplay }: { onDisplay: (text: string) => 
     setListening(false);
   };
 
-  return <View style={styles.card}>
+  return <View style={[styles.card, highContrast && styles.highContrastCard]}>
     <Text style={styles.title}>Partner reply</Text>
     <Text style={styles.body}>The other person can type a reply or choose optional on-device dictation, then show it in large text.</Text>
     <TextInput accessibilityLabel="Type or dictate a partner reply" multiline value={draft} onChangeText={setDraft} placeholder="Type a reply to display…" placeholderTextColor={theme.colors.muted} style={styles.input} returnKeyType="done" />
@@ -143,6 +143,7 @@ export function PartnerReplyPanel({ onDisplay }: { onDisplay: (text: string) => 
 }
 
 const styles=StyleSheet.create({
+ highContrastCard:{backgroundColor:'#FFFFFF',borderColor:'#000000',borderWidth:2},
  card:{backgroundColor:theme.colors.surface,borderWidth:1,borderColor:theme.colors.border,borderRadius:18,padding:16,gap:10},
  title:{fontSize:17,fontWeight:'900',color:theme.colors.ink},
  body:{fontSize:12,lineHeight:18,color:theme.colors.muted},
