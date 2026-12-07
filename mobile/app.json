@@ -27,6 +27,13 @@
       ]
     },
     "plugins": [
+      [
+        "react-native-vision-camera",
+        {
+          "cameraPermissionText": "ClearSign uses the camera for on-device hand and pose tracking while translation is active.",
+          "disableFrameProcessors": false
+        }
+      ],
       "expo-router",
       "expo-speech",
       "./plugins/withClearSignMediaPipe",
