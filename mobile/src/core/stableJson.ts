@@ -9,7 +9,7 @@ export function stableJsonStringify(value: unknown): string {
   }
   if (typeof value === 'number') {
     if (!Number.isFinite(value)) throw new Error('Cannot hash a non-finite model number.');
-    return JSON.stringify(value);
+    return JSON.stringify(value) as string;
   }
   if (Array.isArray(value)) {
     return '[' + value.map(stableJsonStringify).join(',') + ']';
