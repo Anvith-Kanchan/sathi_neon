@@ -33,9 +33,11 @@ interface ClearSignCameraProps {
   onReset: (reason: string) => void;
   onError: (message: string) => void;
   lowPower?: boolean;
+  canStart?: boolean;
+  onActiveChange?: (active: boolean) => void;
 }
 
-export function ClearSignCamera({ showLandmarks, onFrame, onReset, onError, lowPower = false }: ClearSignCameraProps) {
+export function ClearSignCamera({ showLandmarks, onFrame, onReset, onError, lowPower = false, canStart = true, onActiveChange }: ClearSignCameraProps) {
   const [position, setPosition] = useState<CameraPosition>('front');
   const [active, setActive] = useState(false);
   const [permissionRequested, setPermissionRequested] = useState(false);
@@ -103,11 +105,12 @@ export function ClearSignCamera({ showLandmarks, onFrame, onReset, onError, lowP
   const stop = useCallback((reason = 'camera stopped') => {
     activeRef.current = false;
     setActive(false);
+    onActiveChange?.(false);
     setOverlayFrame(null);
     sequenceRef.current = 0;
     lastTimestampRef.current = 0;
     onReset(reason);
-  }, [onReset]);
+  }, [onActiveChange, onReset]);
 
   const start = useCallback(async () => {
     setPermissionRequested(true);
@@ -131,8 +134,9 @@ export function ClearSignCamera({ showLandmarks, onFrame, onReset, onError, lowP
     onReset('new camera session');
     activeRef.current = true;
     setActive(true);
+    onActiveChange?.(true);
     onError('');
-  }, [device, hasPermission, onError, onReset, requestPermission]);
+  }, [device, hasPermission, onActiveChange, onError, onReset, requestPermission]);
 
   const switchCamera = useCallback(() => {
     const wasActive = activeRef.current;
@@ -225,7 +229,8 @@ export function ClearSignCamera({ showLandmarks, onFrame, onReset, onError, lowP
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Start live camera translation"
-            style={styles.primaryButton}
+            style={[styles.primaryButton, !canStart && styles.disabledButton]}
+            disabled={!canStart}
             onPress={() => void start()}
           >
             <Text style={styles.primaryButtonText}>Start camera</Text>
@@ -283,5 +288,6 @@ const styles = StyleSheet.create({
   secondaryButton: { borderWidth: 1, borderColor: theme.colors.border, backgroundColor: theme.colors.surface, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 14, alignItems: 'center' },
   secondaryButtonText: { color: theme.colors.ink, fontWeight: '700', fontSize: 12 },
   privacyText: { color: theme.colors.muted, fontSize: 11, lineHeight: 16 },
+  disabledButton: { opacity: 0.4 },
   lowPowerText: { color: '#875B18', backgroundColor: '#F7EBD5', borderRadius: 10, padding: 10, fontSize: 11, lineHeight: 16 },
 });
