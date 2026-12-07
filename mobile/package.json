@@ -5,10 +5,10 @@
   "main": "expo-router/entry",
   "scripts": {
     "start": "expo start --dev-client",
-    "android": "expo run:android",
-    "ios": "expo run:ios",
-    "prebuild": "expo prebuild",
-    "prebuild:clean": "expo prebuild --clean",
+    "android": "npm run models:download && expo run:android",
+    "ios": "npm run models:download && expo run:ios",
+    "prebuild": "npm run models:download && expo prebuild",
+    "prebuild:clean": "npm run models:download && expo prebuild --clean",
     "typecheck": "tsc --noEmit",
     "test": "jest --runInBand",
     "test:watch": "jest --watch",
@@ -37,8 +37,7 @@
     "react-native-safe-area-context": "~5.6.0",
     "react-native-screens": "~4.23.0",
     "react-native-vision-camera": "4.7.3",
-    "react-native-worklets-core": "1.6.3",
-    "react-native-mediapipe-pose-plugin": "git+https://github.com/munishbp/react-native-mediapipe-pose-plugin.git#962f9f54e947d56ba83dcec44d0558a36e2f1253"
+    "react-native-worklets-core": "1.6.3"
   },
   "devDependencies": {
     "@babel/core": "^7.26.0",
