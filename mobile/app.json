@@ -35,7 +35,6 @@
         }
       ],
       "expo-router",
-      "expo-speech",
       "./plugins/withClearSignMediaPipe",
       [
         "expo-speech-recognition",
