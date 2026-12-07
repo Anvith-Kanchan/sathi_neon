@@ -19,6 +19,7 @@ import { theme } from '../theme';
 
 interface Props {
   tokens: TranscriptToken[];
+  highContrast?: boolean;
   canUndo: boolean;
   speechRate: number;
   speechVoiceIdentifier: string;
@@ -29,7 +30,7 @@ interface Props {
 }
 
 export function TranscriptSection({
-  tokens, canUndo, speechRate, speechVoiceIdentifier, onDelete, onEdit, onUndo, onClear,
+  tokens, canUndo, speechRate, speechVoiceIdentifier, onDelete, onEdit, onUndo, onClear, highContrast = false,
 }: Props) {
   const [phraseView, setPhraseView] = useState(true);
   const [speaking, setSpeaking] = useState(false);
@@ -100,7 +101,7 @@ export function TranscriptSection({
   };
 
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, highContrast && styles.highContrastCard]}>
       <View style={styles.header}>
         <View style={{ flex: 1 }}>
           <Text style={styles.title}>Conversation</Text>
@@ -152,6 +153,7 @@ export function TranscriptSection({
 }
 
 const styles = StyleSheet.create({
+  highContrastCard: { backgroundColor: '#FFFFFF', borderColor: '#000000', borderWidth: 2 },
   card: { backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.border, borderRadius: 18, padding: 16, gap: 12 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   title: { color: theme.colors.ink, fontSize: 18, fontWeight: '900' },
