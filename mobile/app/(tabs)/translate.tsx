@@ -45,6 +45,7 @@ export default function TranslatorScreen() {
   const [engineError, setEngineError] = useState('');
   const [cameraError, setCameraError] = useState('');
   const [cameraActive, setCameraActive] = useState(false);
+  const [cameraPaused, setCameraPaused] = useState(false);
   const [batteryLow, setBatteryLow] = useState(false);
   const [segmentState, setSegmentState] = useState<SegmentState>('IDLE');
   const [metrics, setMetrics] = useState(INITIAL_METRICS);
@@ -216,7 +217,7 @@ export default function TranslatorScreen() {
     resetRecognition('');
     try {
       const result = await runSampleFixture(id, engine);
-      if (cameraActiveRef.current) throw new Error('Stop the live camera before running sample replay.');
+      if (cameraActiveRef.current || cameraPaused) throw new Error('Resume or stop the live camera before running sample replay.');
       setLastDecision(result.decision);
       setSampleMessage(`${SAMPLE_FIXTURE_LABELS[id]} sample completed using local ClearSignTCN inference.`);
       setSegmentState('IDLE');
@@ -232,7 +233,7 @@ export default function TranslatorScreen() {
     } finally {
       setRunningSample(null);
     }
-  }, [engine, resetRecognition, setLastDecision]);
+  }, [cameraPaused, engine, resetRecognition, setLastDecision]);
 
   const onCameraError = useCallback((message: string) => {
     setCameraError(message);
@@ -246,7 +247,7 @@ export default function TranslatorScreen() {
   const verificationOnly = engine ? isVerificationOnlyModel(engine.manifest) : true;
   const stateLabel = cameraActive
     ? segmentState === 'SIGNING' ? 'SIGNING' : segmentState === 'COOLDOWN' ? 'COOLDOWN' : segmentState
-    : 'CAMERA OFF';
+    : cameraPaused ? 'PAUSED' : 'CAMERA OFF';
 
   return (
     <SafeAreaView style={[styles.safe, settings.highContrast && styles.highContrastPage]} edges={['top','left','right']}>
@@ -281,6 +282,7 @@ export default function TranslatorScreen() {
           onReset={resetRecognition}
           onError={onCameraError}
           onActiveChange={setCameraActive}
+          onPausedChange={setCameraPaused}
         />
 
         <View style={styles.trackingCard}>
@@ -316,9 +318,9 @@ export default function TranslatorScreen() {
             {sampleIds.map((id) => <Pressable
               key={id}
               accessibilityRole="button"
-              disabled={!engine || cameraActive || Boolean(runningSample)}
+              disabled={!engine || cameraActive || cameraPaused || Boolean(runningSample)}
               onPress={() => void runSample(id)}
-              style={[styles.sampleButton, (!engine || cameraActive || Boolean(runningSample)) && styles.disabled]}
+              style={[styles.sampleButton, (!engine || cameraActive || cameraPaused || Boolean(runningSample)) && styles.disabled]}
             >
               <Text style={styles.sampleButtonText}>{runningSample === id ? 'Running…' : SAMPLE_FIXTURE_LABELS[id]}</Text>
             </Pressable>)}
