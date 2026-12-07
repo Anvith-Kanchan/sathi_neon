@@ -11,11 +11,7 @@ import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import {
-  FrameLandmarks,
-  RecognitionDecision,
-  TranscriptToken,
-} from '../../../frontend/src/types/asl';
+import type { FrameLandmarks, TranscriptToken } from '../../../frontend/src/types/asl';
 import { TemporalSignSegmenter, type SegmentState } from '../../../frontend/src/recognition/temporalSegmenter';
 import { ClearSignCamera } from '../../src/components/ClearSignCamera';
 import { CandidatePanel } from '../../src/components/CandidatePanel';
