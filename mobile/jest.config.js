@@ -1,5 +1,5 @@
 module.exports = {
   preset: 'jest-expo',
-  testMatch: ['**/tests/**/*.test.(ts|tsx)'],
-  setupFilesAfterEnv: ['@testing-library/jest-native/extend-expect']
+  testMatch: ['<rootDir>/tests/**/*.test.(ts|tsx)'],
+  transformIgnorePatterns: ['node_modules/(?!((jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|react-native-svg|react-native-vision-camera)/)'],
 };
