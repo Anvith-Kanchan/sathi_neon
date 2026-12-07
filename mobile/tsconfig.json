@@ -3,15 +3,6 @@
   "compilerOptions": {
     "strict": true,
     "noEmit": true,
-    "baseUrl": ".",
-    "paths": {
-      "@/*": [
-        "./*"
-      ],
-      "@core/*": [
-        "../frontend/src/*"
-      ]
-    },
     "resolveJsonModule": true,
     "esModuleInterop": true,
     "skipLibCheck": true
