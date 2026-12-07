@@ -116,9 +116,16 @@ public class PoseLandmarkerPlugin: FrameProcessorPlugin {
 
         do {
             poseLandmarker = try PoseLandmarker(options: opts)
-            print("[PoseLandmarker] Initialized successfully with GPU delegate")
+            print("[PoseLandmarker] Initialized with GPU delegate")
         } catch {
-            print("[PoseLandmarker] Failed to init: \(error)")
+            print("[PoseLandmarker] GPU init failed; retrying on CPU: \(error)")
+            opts.baseOptions.delegate = .CPU
+            do {
+                poseLandmarker = try PoseLandmarker(options: opts)
+                print("[PoseLandmarker] Initialized with CPU delegate")
+            } catch {
+                print("[PoseLandmarker] CPU init failed: \(error)")
+            }
         }
     }
 
@@ -143,9 +150,16 @@ public class PoseLandmarkerPlugin: FrameProcessorPlugin {
 
         do {
             handLandmarker = try HandLandmarker(options: opts)
-            print("[HandLandmarker] Initialized successfully with GPU delegate")
+            print("[HandLandmarker] Initialized with GPU delegate")
         } catch {
-            print("[HandLandmarker] Failed to init: \(error)")
+            print("[HandLandmarker] GPU init failed; retrying on CPU: \(error)")
+            opts.baseOptions.delegate = .CPU
+            do {
+                handLandmarker = try HandLandmarker(options: opts)
+                print("[HandLandmarker] Initialized with CPU delegate")
+            } catch {
+                print("[HandLandmarker] CPU init failed: \(error)")
+            }
         }
     }
 
@@ -236,16 +250,20 @@ public class PoseLandmarkerPlugin: FrameProcessorPlugin {
                 // outer index per hand, inner array typically has one entry
                 // with categoryName "Left" or "Right". empty string if missing.
                 let label: String
+                let score: Double
                 if handednessLabels.indices.contains(handIndex),
                    let firstCategory = handednessLabels[handIndex].first,
                    let name = firstCategory.categoryName {
                     label = name
+                    score = Double(firstCategory.score)
                 } else {
                     label = ""
+                    score = 0.0
                 }
                 handsOutput.append([
                     "landmarks": handDicts,
                     "handedness": label,
+                    "score": score,
                 ])
             }
         }
