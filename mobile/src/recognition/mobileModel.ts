@@ -11,6 +11,9 @@ import { computeFrameTrackingQuality } from '../../../frontend/src/recognition/t
 import { evaluateUncertaintyGate } from '../../../frontend/src/recognition/uncertaintyGate';
 import { extractSequenceFeatures, SEQUENCE_LENGTH } from '../../../frontend/src/vision/featureExtractor';
 import { validateMobileManifest } from '../core/modelManifest';
+import { sha256 } from 'js-sha256';
+import { stableJsonStringify } from '../core/stableJson';
+import { EXPECTED_WEIGHTS_CANONICAL_SHA256 } from '../generated/modelIntegrity';
 
 export type RecognitionSource = 'live-webcam' | 'sample-replay';
 
