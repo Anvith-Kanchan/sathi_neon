@@ -166,7 +166,7 @@ jobs:
           # Android 17 / API 37 is published on the Preview (beta) channel.
           # Expo SDK 58 compiles against API 37, so keep this pinned instead of
           # silently downgrading the app's compileSdkVersion to API 36.
-          sdkmanager --channel=1 "platforms;android-37" "build-tools;37.0.0"
+          sdkmanager --channel=3 "platforms;android-37" "build-tools;37.0.0"
           sdkmanager "platform-tools"
       - name: Install locked mobile dependencies
         working-directory: mobile
